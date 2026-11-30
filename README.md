@@ -212,7 +212,7 @@ A mistake in a script comes back in a form an agent can act on:
 - **To run a script without writing,** send it as a `POST` with `x-method-override: GET`.
 - **Keep the newest token.** Each authenticated response carries a renewed one in `X-Renewed-Token`, and a token expires after an hour without renewal. `GET /version` works as a heartbeat.
 - **Change a value with a script, not by reading and writing it back.** In a test, 20 parallel script increments gave 20, while 20 parallel read-then-write cycles gave 1. If a script can't do the job, use `If-Match` with the ETag: a stale version gets `412`.
-- **Return only the answer from big documents.** A script that doesn't mention `data`, `origin` or `custom` doesn't copy them into the sandbox, which is much faster on a very large document.
+- **Return only the answer from big documents.** A script that doesn't mention `data`, `origin` or `custom` doesn't copy them into the sandbox, which is much faster on a large document.
 - **Existing keys also have `custom`, for metadata.** Scripts read and assign it. A plain `GET` doesn't show it, and a plain `PUT` leaves it alone. To change only metadata: `custom = body; response = { ok: true };`
 - **Scripts have limits.** They time out with `500 SCRIPT_TIMEOUT` (5 seconds unless configured otherwise) and have a 350 MB memory limit. `console`, `require` and `fetch` don't exist.
 - **A move needs delete rights on the source** and create or update rights on the target.
