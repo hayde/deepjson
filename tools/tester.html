@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeepJSON Test Client</title>
+    <!-- One file on purpose: open it in a browser and log in to any DeepJSON server. -->
+    <!-- The DeepJSON website's fonts; the logo needs Bricolage Grotesque. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+    <script src="https://unpkg.com/deepjson-connector@2.2.0/dist/deepjson-connector.min.js"></script>
+    <style>
+        /* Styles are inline so the page works as a single file. Colours and fonts are DeepJSON's own. */
+        .xp {
+            --xp-bg: #0B0F17; --xp-panel: #121826; --xp-surface: #070A10; --xp-sheet: #FFFFFF;
+            --xp-ink: #E8ECF3; --xp-muted: #B7C0CF; --xp-line: #2A3345;
+            --xp-accent: #8FD3FF; --xp-accent-bg: #2A4256; --xp-pink: #F4A6C0;
+            --xp-ok: #A8E6B8; --xp-ok-bg: rgba(168, 230, 184, .14);
+            --xp-warn: #E9B872; --xp-warn-bg: rgba(233, 184, 114, .14);
+            --xp-stop: #F4A6C0; --xp-stop-bg: rgba(244, 166, 192, .14);
+            --xp-bar: #0B0F17; --xp-bar-ink: #E8ECF3; --xp-bar-muted: #B7C0CF; --xp-bar-line: #334055;
+            --xp-font: 'IBM Plex Sans', system-ui, sans-serif;
+            --xp-mono: 'JetBrains Mono', ui-monospace, monospace;
+            color-scheme: dark;
+        }
+        .t-logo { display: flex; align-items: flex-end; gap: 2px; font: 800 24px/1 'Bricolage Grotesque', system-ui, sans-serif; padding: 4px 0; }
+        .t-logo .deep { color: var(--xp-pink); transform: rotate(-7deg) translateY(-3px); }
+        .t-logo .json { color: var(--xp-accent); transform: rotate(4deg) translateY(2px); }
+        .xp { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--xp-bg); color: var(--xp-ink);
+            font-family: var(--xp-font); font-size: 15px; line-height: 1.4; overflow: hidden; }
+        .xp :focus-visible { outline: 2px solid var(--xp-accent); outline-offset: 2px; }
+        .xp kbd { font-family: var(--xp-mono); font-size: .72rem; border: 1px solid var(--xp-line); border-bottom-width: 2px; border-radius: 4px;
+            padding: 0 5px; color: var(--xp-muted); background: transparent; white-space: nowrap; }
+        .xp-menubar { background: var(--xp-bar); color: var(--xp-bar-ink); display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--xp-line); }
+        .xp-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+        .xp-tab { appearance: none; background: none; border: 0; color: var(--xp-bar-muted); font: 500 .82rem var(--xp-font); letter-spacing: .08em;
+            text-transform: uppercase; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: flex; gap: 6px; align-items: baseline; }
+        .xp-tab[aria-selected="true"] { background: var(--xp-accent); color: var(--xp-bar); }
+        .xp-spacer { flex: 1; }
+        .xp-client { display: flex; gap: 8px; align-items: center; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--xp-bar-muted); }
+        .xp-sheet { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; position: relative; }
+        .xp-strip { display: flex; gap: 6px 20px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--xp-line); background: var(--xp-panel);
+            padding: 7px 16px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--xp-muted); }
+        .xp-strip b { color: var(--xp-ink); font-weight: 600; }
+        .xp-work { min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+        .xp-stage { min-width: 0; min-height: 0; overflow: auto; padding: 18px; display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: flex-start; }
+        .xp-side { min-width: 0; border-left: 1px solid var(--xp-line); background: var(--xp-panel); overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+        .xp-keys { background: var(--xp-bar); color: var(--xp-bar-ink); display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: .82rem; padding: 8px 16px; }
+        .xp-keys span { display: inline-flex; gap: 7px; align-items: baseline; }
+        .xp .xp-keys kbd { background: var(--xp-bar-line); color: #fff; border-color: #6b7673; font-size: .76rem; font-weight: 600; padding: 1px 6px; }
+        .xp-doc { width: 100%; min-height: 200px; display: flex; flex-direction: column; gap: 10px; }
+        .xp-page { width: 100%; height: auto; display: block; background: var(--xp-sheet); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.08); }
+        .xp-docerror { color: var(--xp-warn); }
+        .xp-doclabel { font-family: var(--xp-mono); font-size: .75rem; color: var(--xp-muted); overflow-wrap: anywhere; }
+        .xp-label { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--xp-pink); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .xp-field { width: 100%; box-sizing: border-box; font: 500 1.15rem var(--xp-mono); padding: 9px 11px; border: 1px solid var(--xp-line); border-radius: 6px; background: var(--xp-surface); color: var(--xp-ink); }
+        .xp-field:focus, .xp-text:focus { outline: 2px solid var(--xp-accent); outline-offset: 1px; }
+        .xp-field.small { font-size: .95rem; padding: 6px 9px; }
+        .xp-check { display: flex; align-items: center; gap: 8px; font: .9rem var(--xp-font); color: var(--xp-muted); cursor: pointer; text-align: left; }
+        .xp-note { font-size: .85rem; color: var(--xp-muted); }
+        .xp-warnbox { font-size: .88rem; color: var(--xp-warn); background: var(--xp-warn-bg); border-radius: 6px; padding: 8px 10px; white-space: pre-line; }
+        .xp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .xp-btn { appearance: none; border: 1px solid var(--xp-line); background: var(--xp-surface); color: var(--xp-ink); border-radius: 6px; padding: 7px 11px;
+            font: 500 .9rem var(--xp-font); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+        .xp-btn.primary { background: var(--xp-accent); border-color: var(--xp-accent); color: var(--xp-bg); font-weight: 600; }
+        .xp-btn.primary:hover { background: #C4E8FF; }
+        .xp-btn:disabled { opacity: .45; cursor: default; }
+        .xp-pill { display: inline-block; font: 600 .72rem var(--xp-mono); letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; background: var(--xp-accent-bg); color: var(--xp-accent); }
+        .xp-pill.ok { background: var(--xp-ok-bg); color: var(--xp-ok); }
+        .xp-pill.warn { background: var(--xp-warn-bg); color: var(--xp-warn); }
+        .xp-text { width: 100%; box-sizing: border-box; min-height: 9.5em; resize: vertical; font: 500 1rem/1.5 var(--xp-mono); padding: 9px 11px;
+            border: 1px solid var(--xp-line); border-radius: 6px; background: var(--xp-surface); color: var(--xp-ink); }
+        .xp-stopbox { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--xp-stop); background: var(--xp-stop-bg);
+            border: 2px solid var(--xp-stop); border-radius: 6px; padding: 9px 11px; }
+        .xp-acclist { display: flex; flex-direction: column; max-height: 52vh; overflow: auto; border: 1px solid var(--xp-line); border-radius: 7px; }
+        .xp-overlay { position: absolute; inset: 0; background: rgba(15,18,17,.55); display: grid; place-items: center; padding: 16px; z-index: 20; }
+        .xp-dialog { background: var(--xp-panel); color: var(--xp-ink); border-radius: 10px; padding: 18px; width: min(460px, 100%); box-sizing: border-box;
+            display: flex; flex-direction: column; gap: 12px; max-height: 90%; overflow: auto; }
+        .xp-dialog h2 { margin: 0; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
+        .xp-toast { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); background: var(--xp-ink); color: var(--xp-bg);
+            padding: 7px 14px; border-radius: 6px; font-size: .9rem; z-index: 30; max-width: calc(100% - 32px); }
+        .xp-done { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 60px 10px; color: var(--xp-muted); }
+        @media (max-width: 760px) {
+            .xp { min-height: 100vh; }
+            .xp-work { grid-template-columns: 1fr; }
+            .xp-side { border-left: 0; border-top: 1px solid var(--xp-line); }
+            .xp-keys { display: none; }
+        }
+
+        [hidden] { display: none !important; }
+        body.xp { margin: 0; }
+        @media (min-width: 761px) { body.xp { height: 100vh; } }
+        #server { text-transform: none; letter-spacing: 0; }
+        dialog.xp-dialog:not([open]) { display: none; }
+        dialog.xp-dialog::backdrop { background: rgba(15, 18, 17, .55); }
+        .xp-strip .t-plain { text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+        .xp-pill.prod { background: var(--xp-stop-bg); color: var(--xp-stop); }
+        #request, #request fieldset { display: flex; flex-direction: column; gap: 12px; }
+        #request fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+        #request details { display: flex; flex-direction: column; gap: 8px; }
+        #request summary { cursor: pointer; }
+        #result { flex: 1 1 100%; align-self: stretch; min-width: 0; }
+        .t-view { display: flex; flex-direction: column; gap: 10px; }
+        .t-json { margin: 0; font: .85rem/1.5 var(--xp-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+        a.xp-btn { text-decoration: none; }
+        .t-list { max-height: none; }
+        .t-key { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--xp-line); color: inherit; cursor: pointer;
+            font: .82rem var(--xp-mono); overflow-wrap: anywhere; padding: 6px 10px; text-align: left; }
+        .t-key:hover { background: var(--xp-surface); }
+    </style>
+</head>
+<body class="xp">
+    <header class="xp-menubar">
+        <span class="t-logo" aria-label="DeepJSON"><span class="deep">Deep</span><span class="json">JSON</span></span>
+        <nav class="xp-tabs" role="tablist" id="tabs">
+            <button type="button" class="xp-tab" role="tab" data-tab="read" aria-selected="true">Read</button>
+            <button type="button" class="xp-tab" role="tab" data-tab="write" aria-selected="false">Write</button>
+            <button type="button" class="xp-tab" role="tab" data-tab="upload" aria-selected="false">Upload</button>
+            <button type="button" class="xp-tab" role="tab" data-tab="move" aria-selected="false">Move</button>
+            <button type="button" class="xp-tab" role="tab" data-tab="browse" aria-selected="false">Browse</button>
+            <button type="button" class="xp-tab" role="tab" data-tab="admin" aria-selected="false">Admin</button>
+        </nav>
+        <span class="xp-spacer"></span>
+        <span class="xp-client">
+            <span id="server"></span>
+            <span id="env" class="xp-pill" hidden></span>
+            <span id="who"></span>
+        </span>
+        <button type="button" class="xp-tab" id="logout" hidden>Log out</button>
+    </header>
+
+    <main class="xp-sheet">
+        <div class="xp-strip">
+            <button type="button" class="xp-btn" id="back" hidden>← Back to keys</button>
+            <b id="what" class="t-plain">No request yet</b>
+            <span id="outcome" class="xp-pill" hidden></span>
+            <span id="time"></span>
+            <span id="size"></span>
+            <span id="etag" class="t-plain"></span>
+            <span class="xp-spacer"></span>
+            <button type="button" class="xp-btn" id="copyResult" hidden>Copy result</button>
+        </div>
+
+        <div class="xp-work">
+            <section class="xp-stage" id="stage" aria-live="polite">
+                <div id="result"></div>
+            </section>
+
+            <aside class="xp-side">
+                <form id="request" autocomplete="off">
+                    <div id="keyBox">
+                        <label class="xp-label" for="key">Key</label>
+                        <input id="key" class="xp-field small" value="test-key" required spellcheck="false">
+                    </div>
+
+                    <fieldset data-panel="read">
+                        <label class="xp-label" for="readBody">Body (optional)</label>
+                        <textarea id="readBody" class="xp-text" spellcheck="false"></textarea>
+                        <details>
+                            <summary class="xp-label">Send a script</summary>
+                            <label class="xp-label" for="readScript">Script (runs on the server)</label>
+                            <textarea id="readScript" class="xp-text" spellcheck="false" placeholder="response = data;"></textarea>
+                        </details>
+                        <div class="xp-row">
+                            <button type="submit" class="xp-btn primary">Read</button>
+                            <button type="button" class="xp-btn" id="viewFile" hidden>View as file</button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset data-panel="write" hidden disabled>
+                        <label class="xp-label" for="body">Body <span id="bodyState" class="xp-pill"></span></label>
+                        <textarea id="body" class="xp-text" spellcheck="false">{ "message": "Hello DeepJSON!" }</textarea>
+                        <div class="xp-row"><button type="button" class="xp-btn" id="format">Format JSON</button></div>
+                        <label class="xp-check"><input type="checkbox" id="overwrite"> Create may overwrite an existing key</label>
+                        <div class="xp-row">
+                            <button type="submit" class="xp-btn primary">Create (POST)</button>
+                            <button type="button" class="xp-btn" id="put">Update (PUT)</button>
+                            <button type="button" class="xp-btn" id="delete">Delete</button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset data-panel="upload" hidden disabled>
+                        <label class="xp-label" for="file">File</label>
+                        <input type="file" id="file" class="xp-field small" required>
+                        <label class="xp-check"><input type="checkbox" id="uploadOverwrite"> Overwrite an existing key</label>
+                        <div class="xp-row"><button type="submit" class="xp-btn primary">Upload</button></div>
+                    </fieldset>
+
+                    <fieldset data-panel="move" hidden disabled>
+                        <label class="xp-label" for="from">From</label>
+                        <input id="from" class="xp-field small" required spellcheck="false">
+                        <label class="xp-label" for="to">To</label>
+                        <input id="to" class="xp-field small" required spellcheck="false">
+                        <div class="xp-row"><button type="submit" class="xp-btn primary">Move</button></div>
+                    </fieldset>
+
+                    <fieldset data-panel="browse" hidden disabled>
+                        <label class="xp-label" for="filter">Filter (regular expression)</label>
+                        <input id="filter" class="xp-field small" spellcheck="false" placeholder="^example\.">
+                        <label class="xp-label" for="limit">Show at most</label>
+                        <input id="limit" class="xp-field small" type="number" min="1" value="500" required>
+                        <div class="xp-row"><button type="submit" class="xp-btn primary">List keys</button></div>
+                    </fieldset>
+
+                    <fieldset data-panel="admin" hidden disabled>
+                        <div class="xp-row">
+                            <button type="submit" class="xp-btn primary">Who am I</button>
+                            <button type="button" class="xp-btn" id="health">Health</button>
+                            <button type="button" class="xp-btn" id="logs">Logs</button>
+                        </div>
+                        <label class="xp-label" for="token">Token <span id="tokenInfo"></span></label>
+                        <input id="token" class="xp-field small" readonly>
+                        <div class="xp-row">
+                            <button type="button" class="xp-btn" id="copyToken">Copy token</button>
+                            <button type="button" class="xp-btn" id="session">Create session</button>
+                        </div>
+                    </fieldset>
+                </form>
+            </aside>
+        </div>
+
+        <footer class="xp-keys"><span><kbd>⌘ Enter</kbd> Run</span></footer>
+
+        <div class="xp-overlay" id="loginBox">
+            <form class="xp-dialog" id="loginForm">
+                <span class="t-logo" aria-label="DeepJSON"><span class="deep">Deep</span><span class="json">JSON</span></span>
+                <h2>Test Client</h2>
+                <label class="xp-label" for="baseUrl">Server</label>
+                <input id="baseUrl" class="xp-field small" list="servers" required spellcheck="false">
+                <datalist id="servers"></datalist>
+                <label class="xp-label" for="username">Username</label>
+                <input id="username" class="xp-field small" required autocomplete="username" autofocus>
+                <label class="xp-label" for="password">Password</label>
+                <input id="password" class="xp-field small" type="password" required autocomplete="current-password">
+                <div class="xp-warnbox" id="loginError" hidden></div>
+                <button class="xp-btn primary" id="loginBtn">Log in</button>
+            </form>
+        </div>
+
+        <div class="xp-toast" id="toast" role="status" hidden></div>
+    </main>
+
+    <dialog class="xp-dialog" id="ask">
+        <form method="dialog" class="xp-row" style="flex-direction: column">
+            <p id="askText" style="margin: 0"></p>
+            <div class="xp-row">
+                <button class="xp-btn" value="cancel" autofocus>Cancel</button>
+                <button class="xp-btn primary" value="ok" id="askGo"></button>
+            </div>
+        </form>
+    </dialog>
+
+    <script>
+        const { DeepJSONSyncConnector } = window.DeepJsonConnector;
+        const $ = (id) => document.getElementById(id);
+        const el = (tag, props = {}, ...kids) => {
+            const node = Object.assign(document.createElement(tag), props);
+            node.append(...kids);
+            return node;
+        };
+
+        // Asks the server what is stored under a key: the whole record minus the file's bytes.
+        const PROBE = 'var record = Object.assign({}, origin); delete record.value; response = record;';
+        const KEY_TABS = ['read', 'write', 'upload'];
+        const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf';
+
+        let client = null;
+        let user = '';
+        let lastRenewal = null;
+        let tab = 'read';
+        let toastTimer = null;
+        let cameFromList = false;
+
+        const EMPTY = {
+            read: 'Enter a key and press Read, or find one under Browse.',
+            write: 'The answer from the server appears here.',
+            upload: 'The answer from the server appears here.',
+            move: 'The answer from the server appears here.',
+            browse: 'Press List keys to see the keys.',
+            admin: 'The answer from the server appears here.',
+        };
+        const emptyState = (name) => el('div', { className: 'xp-done' }, EMPTY[name]);
+
+        // Every tab keeps its own result, so the key list lives under Browse only.
+        // runId: within a tab, a slow answer must not paint over a newer request.
+        const views = Object.fromEntries(Object.keys(EMPTY).map((name) => [name, {
+            el: $('result').appendChild(el('div', { className: 't-view', hidden: name !== 'read' })),
+            strip: ['No request yet'], blobUrl: null, copyText: null, runId: 0, scroll: 0,
+        }]));
+
+        /* ---------------- connection ---------------- */
+
+        const isLocal = (url) => {
+            try { return /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(url).hostname); }
+            catch { return false; }
+        };
+        const isDevPage = !location.hostname || isLocal(location.href);
+        $('baseUrl').value = isDevPage ? 'http://127.0.0.1:3000' : location.origin;
+        $('servers').append(el('option', { value: 'http://127.0.0.1:3000' }));
+        if (!isDevPage) $('servers').append(el('option', { value: location.origin }));
+
+        // Only the payload is decoded, unverified: this display informs, it secures nothing.
+        function tokenExpiry(token) {
+            const part = (token || '').split('.')[1];
+            if (!part) return null;
+            try {
+                let b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+                b64 += '='.repeat((4 - b64.length % 4) % 4);
+                const exp = JSON.parse(atob(b64)).exp;
+                return exp ? new Date(exp * 1000) : null;
+            } catch {
+                return null;
+            }
+        }
+
+        // Runs every second; the countdown jumps back up because the token slides on each request.
+        function renderStatus() {
+            const token = client && client.getToken();
+            if (!token) {
+                $('who').textContent = '';
+                $('tokenInfo').textContent = '';
+                return;
+            }
+            const exp = tokenExpiry(token);
+            const left = exp ? Math.floor((exp - Date.now()) / 1000) : null;
+            const time = left === null ? '' : left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'token expired';
+            $('who').textContent = [user, time].filter(Boolean).join(' · ');
+            $('tokenInfo').textContent = lastRenewal ? `renewed ${lastRenewal.toLocaleTimeString()}` : '';
+        }
+        setInterval(renderStatus, 1000);
+
+        function showConnection() {
+            const on = !!client;
+            $('loginBox').hidden = on;
+            $('logout').hidden = !on;
+            $('env').hidden = !on;
+            $('server').textContent = on ? client.baseURL : '';
+            $('token').value = on ? client.getToken() : '';
+            if (on) {
+                const local = isLocal(client.baseURL);
+                $('env').textContent = local ? 'LOCAL' : 'PROD';
+                $('env').className = local ? 'xp-pill ok' : 'xp-pill prod';
+            }
+            renderStatus();
+        }
+
+        $('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            $('loginError').hidden = true;
+            $('loginBtn').disabled = true;
+            const next = new DeepJSONSyncConnector({
+                baseURL: $('baseUrl').value.trim().replace(/\/+$/, ''),
+                timeout: 60000,     // large files outlast the connector's 10 s default
+                onTokenRenewed: () => {
+                    lastRenewal = new Date();
+                    $('token').value = client.getToken();
+                    renderStatus();
+                },
+            });
+            try {
+                await next.login($('username').value.trim(), $('password').value);
+                client = next;
+                user = $('username').value.trim();
+                lastRenewal = null;
+                $('password').value = '';
+                showConnection();
+                $('key').focus();
+            } catch (err) {
+                $('loginError').textContent = errorText(err);
+                $('loginError').hidden = false;
+            } finally {
+                $('loginBtn').disabled = false;
+            }
+        });
+
+        // The connector has no logout(): the token lives only in this object, so dropping it is the logout.
+        $('logout').addEventListener('click', () => {
+            client.disconnect();
+            client = null;
+            cameFromList = false;
+            Object.entries(views).forEach(([name, view]) => {
+                view.runId++;
+                paint(view, emptyState(name));
+                view.strip = ['No request yet'];
+                view.scroll = 0;
+            });
+            showTab('read');
+            showConnection();
+            $('password').focus();
+        });
+
+        /* ---------------- result ---------------- */
+
+        const formatSize = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+        function errorText(err) {
+            const detail = err?.details?.error ?? err?.details;
+            const text = detail == null || detail === '' ? '' : typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2);
+            return [err?.message || String(err), text].filter(Boolean).join('\n');
+        }
+
+        function renderStrip() {
+            const [what, outcome, cls, time = '', size = '', etag = ''] = views[tab].strip;
+            $('what').textContent = what;
+            $('outcome').hidden = !outcome;
+            $('outcome').textContent = outcome || '';
+            $('outcome').className = `xp-pill ${cls || ''}`;
+            $('time').textContent = time;
+            $('size').textContent = size;
+            $('etag').textContent = etag ? `ETag ${etag}` : '';
+            $('copyResult').hidden = views[tab].copyText === null;
+            $('back').hidden = !(cameFromList && tab === 'read');
+        }
+
+        function setStrip(view, ...strip) {
+            view.strip = strip;
+            renderStrip();
+        }
+
+        function toast(text) {
+            $('toast').textContent = text;
+            $('toast').hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+        }
+
+        async function copy(text, note) {
+            try {
+                await navigator.clipboard.writeText(text);
+                toast(note);
+            } catch {
+                toast('The browser blocked the clipboard.');
+            }
+        }
+
+        /** Returns the size to show in the strip. Takes a File, a DOM node or any JSON value. */
+        function paint(view, data) {
+            if (view.blobUrl) URL.revokeObjectURL(view.blobUrl);
+            view.blobUrl = null;
+            view.copyText = null;
+            if (data instanceof File) return paintFile(view, data);
+            if (data instanceof Node) {
+                view.el.replaceChildren(data);
+                view.copyText = data.copyText || null;
+                return data.copyText?.length;
+            }
+            const text = data == null ? '(empty response)' : typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+            view.el.replaceChildren(el('pre', { className: 't-json', textContent: text }));
+            view.copyText = text;
+            return data == null ? undefined : text.length;
+        }
+
+        /** Draws the pages one under another. Stops when another result replaced this one. */
+        async function drawPdf(view, file, box, url) {
+            if (!window.pdfjsLib) {
+                await new Promise((resolve, reject) => document.head.append(el('script', { src: `${PDFJS}.min.js`, onload: resolve, onerror: reject })));
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS}.worker.min.js`;
+            }
+            const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+            for (let i = 1; i <= pdf.numPages && view.blobUrl === url; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 2 });
+                const canvas = el('canvas', { className: 'xp-page', width: viewport.width, height: viewport.height });
+                box.append(canvas);
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            }
+        }
+
+        /**
+         * Only PDFs, images and plain text are shown. A blob: page runs with this page's
+         * origin, so HTML or a top-level SVG could read the token: those stay download-only.
+         */
+        function paintFile(view, file) {
+            const type = file.type.split(';')[0];
+            const isPdf = type === 'application/pdf';
+            const isImage = type.startsWith('image/');
+            const isText = (type.startsWith('text/') && type !== 'text/html') || type === 'application/json';
+            const url = view.blobUrl = URL.createObjectURL(file);
+            const key = $('key').value.trim();
+
+            const bar = el('div', { className: 'xp-row' }, el('span', { className: 'xp-doclabel', textContent: file.name }));
+            if (isPdf || (isImage && type !== 'image/svg+xml')) {
+                bar.append(el('a', { className: 'xp-btn', href: url, target: '_blank', rel: 'noopener', textContent: 'Open in new tab' }));
+            }
+            bar.append(el('a', { className: 'xp-btn', href: url, download: file.name, textContent: 'Download' }));
+            const link = el('button', {
+                type: 'button', className: 'xp-btn', textContent: 'Copy link',
+                title: 'The link contains your login token and works for anyone until the token expires.',
+            });
+            link.addEventListener('click', () => copy(
+                client.getBinaryURL(encodeURIComponent(key)),
+                'Link copied. It contains your login token until the token expires.',
+            ));
+            bar.append(link);
+
+            let shown;
+            if (isPdf) {
+                shown = el('div', { className: 'xp-doc' });
+                drawPdf(view, file, shown, url).catch((err) => {
+                    shown.replaceChildren(el('div', { className: 'xp-docerror', textContent: `Could not draw this PDF: ${err.message}. Use Download.` }));
+                });
+            } else if (isImage) {
+                shown = el('img', { className: 'xp-page', src: url, alt: file.name });
+            } else if (isText) {
+                shown = el('pre', { className: 't-json' });
+                file.text().then((text) => {
+                    if (view.blobUrl !== url) return;
+                    shown.textContent = text;
+                    view.copyText = text;
+                    renderStrip();
+                });
+            } else {
+                shown = el('div', { className: 'xp-done' }, `No preview for ${type || 'this file type'}. Use Download.`);
+            }
+            view.el.replaceChildren(bar, shown);
+            if (file.record) {
+                view.copyText = JSON.stringify(file.record, null, 2);
+                view.el.append(el('div', { className: 'xp-label', textContent: 'Metadata' }), el('pre', { className: 't-json', textContent: view.copyText }));
+            }
+            return file.size;
+        }
+
+        async function run(label, action) {
+            const view = views[tab];    // the answer belongs to the tab that asked, even if you switch meanwhile
+            const id = ++view.runId;
+            const started = performance.now();
+            setStrip(view, label, 'Running…');
+            try {
+                const data = await action();
+                if (id !== view.runId) return;
+                const size = paint(view, data);
+                const time = `${Math.round(performance.now() - started)} ms`;
+                setStrip(view, label, 'OK', 'ok', time, size == null ? '' : formatSize(size), client.getETag());
+            } catch (err) {
+                if (id !== view.runId) return;
+                paint(view, el('div', { className: 'xp-stopbox', textContent: errorText(err), style: 'white-space: pre-wrap' }));
+                setStrip(view, label, err?.status ? `Error ${err.status}` : 'Error', 'warn', `${Math.round(performance.now() - started)} ms`);
+            }
+        }
+
+        /** Resolves true only if the user confirms. Names the key and the server. */
+        function ask(text, go) {
+            $('askText').textContent = `${text} on ${client.baseURL} (${$('env').textContent})?`;
+            $('askGo').textContent = go;
+            $('ask').returnValue = '';
+            $('ask').showModal();
+            return new Promise((resolve) => {
+                $('ask').addEventListener('close', () => resolve($('ask').returnValue === 'ok'), { once: true });
+            });
+        }
+
+        /* ---------------- actions ---------------- */
+
+        const currentKey = () => $('key').value.trim();
+        const encodedKey = () => encodeURIComponent(currentKey());
+
+        // The login travels in the header so it stays out of URLs and access logs.
+        async function fetchFile(key, record) {
+            const res = await fetch(`${client.baseURL}/keys/${encodeURIComponent(key)}?binary`, {
+                headers: { Authorization: `Bearer ${client.getToken()}` },
+            });
+            if (!res.ok) {
+                throw Object.assign(new Error(`API Error: ${res.status}`), { status: res.status, details: await res.text() });
+            }
+            const blob = await res.blob();
+            // Some stored PDFs are labelled application/octet-stream, so the first bytes decide.
+            const isPdf = await blob.slice(0, 4).text() === '%PDF';
+            return Object.assign(new File([blob], record?._meta?.filename || key, { type: isPdf ? 'application/pdf' : blob.type }), { record });
+        }
+
+        function read() {
+            const key = currentKey();
+            const body = $('readBody').value;
+            const script = $('readScript').value;
+            $('viewFile').hidden = true;
+            return run(`GET ${key}`, async () => {
+                if (body || script) return client.get(encodeURIComponent(key), body || null, script || undefined);
+                let probe;
+                try {
+                    probe = await client.get(encodeURIComponent(key), null, PROBE);
+                } catch (err) {
+                    if (err.status !== 403) throw err;
+                    // A user without script permission cannot ask the type, so the choice is theirs.
+                    $('viewFile').hidden = false;
+                    return client.get(encodeURIComponent(key));
+                }
+                return probe?._type === 'file' ? fetchFile(key, probe) : client.get(encodeURIComponent(key));
+            });
+        }
+
+        async function create() {
+            const key = currentKey();
+            const overwrite = $('overwrite').checked;
+            if (overwrite && !await ask(`Overwrite "${key}"`, 'Overwrite')) return;
+            run(`POST ${key}`, () => {
+                client.setOverwriteKey(overwrite);
+                return client.post(encodedKey(), $('body').value);
+            });
+        }
+
+        async function update() {
+            if (!$('request').reportValidity()) return;
+            const key = currentKey();
+            if (await ask(`Update "${key}"`, 'Update')) run(`PUT ${key}`, () => client.put(encodedKey(), $('body').value));
+        }
+
+        async function remove() {
+            if (!$('request').reportValidity()) return;
+            const key = currentKey();
+            if (await ask(`Delete "${key}"`, 'Delete')) run(`DELETE ${key}`, () => client.delete(encodedKey()));
+        }
+
+        async function upload() {
+            const key = currentKey();
+            const overwrite = $('uploadOverwrite').checked;
+            if (overwrite && !await ask(`Overwrite "${key}"`, 'Overwrite')) return;
+            // Servers from before the fix for #36 read the "false" that uploadFile() sends as yes.
+            run(`UPLOAD ${key}`, () => client.uploadFile(encodedKey(), $('file').files[0], { overwrite }));
+        }
+
+        function move() {
+            const from = $('from').value.trim();
+            const to = $('to').value.trim();
+            run(`MOVE ${from}`, async () => {
+                const response = await client.move(from, to);
+                $('key').value = to;
+                return response;
+            });
+        }
+
+        function browse() {
+            const filter = $('filter').value.trim();
+            run(`LIST ${filter || 'all keys'}`, async () => {
+                const response = await client.listKeys(filter, { limit: Number($('limit').value) });
+                const keys = response.keys ?? response;
+                const list = el('div', { className: 'xp-acclist t-list' }, ...keys.map((key) => {
+                    const row = el('button', { type: 'button', className: 't-key', textContent: key });
+                    row.addEventListener('click', () => {
+                        cameFromList = true;
+                        views.read.scroll = 0;
+                        $('key').value = key;
+                        showTab('read');
+                        read();
+                    });
+                    return row;
+                }));
+                const box = el('div', { style: 'display: flex; flex-direction: column; gap: 8px' },
+                    el('div', { className: 'xp-note', textContent: `Showing ${keys.length} of ${response.total ?? keys.length}. Click a key to open it.` }),
+                    list);
+                box.copyText = keys.join('\n');
+                return box;
+            });
+        }
+
+        const SUBMIT = { read, write: create, upload, move, browse, admin: () => run('WHOAMI', () => client.whoami()) };
+
+        function showTab(next) {
+            views[tab].scroll = $('stage').scrollTop;
+            tab = next;
+            Object.entries(views).forEach(([name, view]) => { view.el.hidden = name !== tab; });
+            $('stage').scrollTop = views[tab].scroll;
+            renderStrip();
+            document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+            document.querySelectorAll('[data-panel]').forEach((panel) => {
+                panel.hidden = panel.disabled = panel.dataset.panel !== tab;
+            });
+            const usesKey = KEY_TABS.includes(tab);
+            $('keyBox').hidden = !usesKey;
+            $('key').disabled = !usesKey;   // a hidden required field would block the form
+            if (tab === 'move' && !$('from').value) $('from').value = currentKey();
+        }
+
+        function showBodyState() {
+            const text = $('body').value.trim();
+            let valid = !!text;
+            try { if (text) JSON.parse(text); } catch { valid = false; }
+            $('bodyState').textContent = !text ? 'EMPTY' : valid ? 'VALID JSON' : 'NOT JSON, SENT AS TEXT';
+            $('bodyState').className = valid ? 'xp-pill ok' : 'xp-pill warn';
+        }
+
+        /* ---------------- wiring ---------------- */
+
+        $('tabs').addEventListener('click', (e) => {
+            const button = e.target.closest('[data-tab]');
+            if (button) showTab(button.dataset.tab);
+        });
+        $('back').addEventListener('click', () => showTab('browse'));
+        $('request').addEventListener('submit', (e) => {
+            e.preventDefault();
+            SUBMIT[tab]();
+        });
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && client && !$('ask').open) $('request').requestSubmit();
+        });
+
+        $('viewFile').addEventListener('click', () => {
+            const key = currentKey();
+            run(`GET ${key}`, () => fetchFile(key));
+        });
+        $('put').addEventListener('click', update);
+        $('delete').addEventListener('click', remove);
+        $('body').addEventListener('input', showBodyState);
+        $('format').addEventListener('click', () => {
+            try {
+                $('body').value = JSON.stringify(JSON.parse($('body').value), null, 2);
+                showBodyState();
+            } catch (err) {
+                toast(`Not valid JSON: ${err.message}`);
+            }
+        });
+        $('health').addEventListener('click', () => run('HEALTH', () => client.admin.health()));
+        $('logs').addEventListener('click', () => run('LOGS', () => client.admin.logs()));
+        $('session').addEventListener('click', () => run('CREATE SESSION', () => client.createSession()));
+        $('copyToken').addEventListener('click', () => copy(client.getToken(), 'Token copied.'));
+        $('copyResult').addEventListener('click', () => copy(views[tab].copyText, 'Result copied.'));
+
+        Object.entries(views).forEach(([name, view]) => paint(view, emptyState(name)));
+        renderStrip();
+        showBodyState();
+        showConnection();
+    </script>
+</body>
+</html>
