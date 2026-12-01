@@ -17,6 +17,9 @@ change affects what a client sees on the wire, it says so.
   of writing. Nothing is stored and the index is untouched. Refusals keep their real
   status. `before` is only included for callers with read permission on the key. File
   uploads are not supported yet and give `400`.
+- **Test client.** `tools/tester.html` is a browser test client in one file: log in to
+  any server, read, write, upload, move and browse keys, view PDFs, images and text in
+  place and call the admin endpoints.
 
 ### Fixed
 

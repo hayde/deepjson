@@ -884,6 +884,12 @@ Keys are stored as JSON files in a content-addressable directory tree. The key n
 | JavaScript (Node.js + Browser) | `npm install deepjson-connector` | [deepjson-js-connector](https://github.com/hayde/deepjson-js-connector) |
 | Python | `pip install deepjson-py-connector` | [PyPI](https://pypi.org/project/deepjson-py-connector/) |
 
+### Test client
+
+[`tools/tester.html`](tools/tester.html) is a test client in a single file. Open it in a browser, log in to any DeepJSON server and read, write, upload, move, browse keys and call the admin endpoints. Files are shown in place: PDFs, images and text. A red `PROD` badge shows for any server that is not on localhost, and overwrites and deletes ask first.
+
+If the server limits `allowed_origins`, a page opened from disk sends the origin `null`, so serve the file from an allowed origin instead.
+
 ## Testing
 
 ```bash
